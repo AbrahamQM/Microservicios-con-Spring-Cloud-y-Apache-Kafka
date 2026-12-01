@@ -15,6 +15,7 @@ import java.util.function.Function;
 public class ProductCommandConsumer {
 
     private static final Logger logger = LoggerFactory.getLogger(ProductCommandConsumer.class);
+    public static final String SUCCESS = "SUCCESS";
     private final ProductService productService;
 
     public ProductCommandConsumer(ProductService productService) {
@@ -39,24 +40,24 @@ public class ProductCommandConsumer {
                             productSaved != null ? productSaved.name() : "Unknown",
                             productSaved != null ? productSaved.price() : "Unknown");
 
-                    return new Reply<>("SUCCESS", "Product created successfully", productSaved);
+                    return new Reply<>(SUCCESS, "Product created successfully", productSaved);
                 }
 
                 case "UPDATE" -> {
                     logger.info("Update Product command received: {}", command.body());
-                    return new Reply<>("SUCCESS", "Update command received", null);
+                    return new Reply<>(SUCCESS, "Update command received", null);
                 }
                 case "DELETE" -> {
                     logger.info("Delete Product command received: {}", command.body());
-                    return new Reply<>("SUCCESS", "Delete command received", null);
+                    return new Reply<>(SUCCESS, "Delete command received", null);
                 }
                 case "READ_ALL" -> {
                     logger.info("Read all Products command received: {}", command.body());
-                    return new Reply<>("SUCCESS", "Read all command received", null);
+                    return new Reply<>(SUCCESS, "Read all command received", null);
                 }
                 case "READ_ONE" -> {
                     logger.info("Read Product by id command received: {}", command.body());
-                    return new Reply<>("SUCCESS", "Read one command received", null);
+                    return new Reply<>(SUCCESS, "Read one command received", null);
                 }
                 default -> {
                     logger.warn("Command type not recognized: {}", type);

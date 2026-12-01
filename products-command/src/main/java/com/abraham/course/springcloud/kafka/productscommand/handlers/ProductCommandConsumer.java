@@ -1,6 +1,7 @@
 package com.abraham.course.springcloud.kafka.productscommand.handlers;
 
 import com.abraham.course.springcloud.kafka.productscommand.models.Command;
+import com.abraham.course.springcloud.kafka.productscommand.models.Reply;
 import com.abraham.course.springcloud.kafka.productscommand.models.dto.ProductDto;
 import com.abraham.course.springcloud.kafka.productscommand.services.ProductService;
 import org.slf4j.Logger;
@@ -8,7 +9,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 
-import java.util.function.Consumer;
+import java.util.function.Function;
 
 @Configuration
 public class ProductCommandConsumer {
@@ -22,7 +23,7 @@ public class ProductCommandConsumer {
 
     //se define que este método va a recibir los mensajes del topic
     // en el application.properties.
-    @Bean public Consumer<Command<ProductDto>> handleCommand() {
+    @Bean public Function<Command<ProductDto>, Reply<?>> handleCommand() {
         return command -> {
             String type = command.type() == null ? "" : command.type().toUpperCase();
             logger.info("Command received successfully:\n-Type: {} \n-Body: {}\n", type, command.body());
@@ -30,21 +31,37 @@ public class ProductCommandConsumer {
                 case "CREATE" -> {
                     if(command.body() == null){
                         logger.warn("Create Product command received with null body");
-                        return;
+                        return new Reply<>("ERROR", "Create empty body", null);
                     }
-                    ProductDto productDto = command.body();
-                    logger.info("Create Product command received: name={} price={}",
-                            productDto != null ? productDto.name() : "Unknown",
-                            productDto != null ? productDto.price() : "Unknown");
+                    ProductDto productSaved = productService.create(command.body());
 
-                    productService.create(productDto);
+                    logger.info("Created product command: name={} price={}",
+                            productSaved != null ? productSaved.name() : "Unknown",
+                            productSaved != null ? productSaved.price() : "Unknown");
+
+                    return new Reply<>("SUCCESS", "Product created successfully", productSaved);
                 }
 
-                case "UPDATE" -> logger.info("Update Product command received: {}", command.body());
-                case "DELETE" -> logger.info("Delete Product command received: {}", command.body());
-                case "READ_ALL" -> logger.info("Read all Products command received: {}", command.body());
-                case "READ_ONE" -> logger.info("Read Product by id command received: {}", command.body());
-                default -> logger.warn("Command type not recognized: {}", type);
+                case "UPDATE" -> {
+                    logger.info("Update Product command received: {}", command.body());
+                    return new Reply<>("SUCCESS", "Update command received", null);
+                }
+                case "DELETE" -> {
+                    logger.info("Delete Product command received: {}", command.body());
+                    return new Reply<>("SUCCESS", "Delete command received", null);
+                }
+                case "READ_ALL" -> {
+                    logger.info("Read all Products command received: {}", command.body());
+                    return new Reply<>("SUCCESS", "Read all command received", null);
+                }
+                case "READ_ONE" -> {
+                    logger.info("Read Product by id command received: {}", command.body());
+                    return new Reply<>("SUCCESS", "Read one command received", null);
+                }
+                default -> {
+                    logger.warn("Command type not recognized: {}", type);
+                    return new Reply<>("ERROR", "Command type not recognized: " + type, null);
+                }
             }
 
         };

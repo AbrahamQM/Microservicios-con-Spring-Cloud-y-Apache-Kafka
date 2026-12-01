@@ -1,7 +1,7 @@
 package com.abraham.course.springcloud.kafka.productscommand.services;
 
-import com.abraham.course.springcloud.kafka.productscommand.entities.Product;
 import com.abraham.course.springcloud.kafka.productscommand.models.dto.ProductDto;
+import com.abraham.course.springcloud.kafka.productscommand.models.dto.mappers.Mappers;
 import com.abraham.course.springcloud.kafka.productscommand.repositories.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,8 +18,6 @@ public class ProductServiceImpl implements ProductService{
     @Override
     @Transactional
     public ProductDto create(ProductDto dto) {
-        Product product = new Product(dto.name(), dto.price());
-        Product productCreated = productRepository.save(product);
-        return new ProductDto(productCreated.getId(), productCreated.getName(), productCreated.getPrice());
+        return Mappers.toProductDto(productRepository.save(Mappers.toProductEntity(dto)));
     }
 }

@@ -163,6 +163,18 @@ without error, while Maven (UTF-8) failed.
 
 > If accented text is pasted from Windows again, save the `.properties` files as UTF-8 so Maven does not fail.
 
+### Reverted by user request (later in the same session)
+- The user runs and debugs everything from IntelliJ, which reads `.properties` as ISO-8859-1, so the
+  UTF-8 conversion was reverted: both `application.properties` are back to **ISO-8859-1**.
+- The UTF-8 `<project.build.sourceEncoding>` / `<project.reporting.outputEncoding>` entries added to
+  both `pom.xml` files were disabled (left commented with `AI-Recommend to delete`). //AI-Recommend to delete
+- Final state: those UTF-8 entries were removed, so both `pom.xml` files match their original content
+  (no `project.build.sourceEncoding` / `project.reporting.outputEncoding`).
+- Consequence: `mvn clean package` will fail again with `MalformedInputException` while the files stay
+  ISO-8859-1. This is accepted because builds/debug are run through IntelliJ.
+- If a Maven build is ever needed: convert the two `application.properties` to UTF-8, or enable
+  IntelliJ "Transparent native-to-ASCII conversion", or re-enable the UTF-8 pom properties.
+
 ---
 
 ## 6. PROBLEM: deleting topics returned a "permission" error
@@ -200,6 +212,14 @@ These two topics were successfully deleted in this session.
   the topic existed.
 - Measuring offsets: `kafka-get-offsets.sh --time -2` = earliest, `--time -1` = latest.
   If earliest == latest the topic has no messages.
+- Why several replies appeared in `products.replies` (analysis of `4.2-...md`): it is NOT a loop and
+  not mainly due to debugging. Earlier POSTs accumulated in `products.commands` while
+  `products-command` was not consuming; on restart the consumer processed the backlog and emitted
+  one reply per command (consumer group `products-commands` ended with `CURRENT-OFFSET=16`,
+  `LAG=0`). The `--from-beginning` flag on the replies console consumer also replays the whole
+  retained history on every start, which makes it look like one POST produced several replies.
+  Debugging can only cause real duplicates if the app is stopped before Kafka commits the consumed
+  offset; that would show as a burst of replies right after a restart.
 
 ---
 
@@ -277,15 +297,20 @@ The project rules are defined in the skill `.opencode/skills/safe-edits/SKILL.md
       so commands went to topic `command-out-0` instead of `products.commands`.
 - [x] Converted both `application.properties` from ISO-8859-1 to UTF-8.
 - [x] Added explicit UTF-8 encoding properties to both `pom.xml` files.
+- [x] Reverted the UTF-8 change per user request: `.properties` are back to ISO-8859-1 and the pom
+      UTF-8 properties were disabled (committed commented with `AI-Recommend to delete`).
+      Builds are done from IntelliJ only.
 - [x] Deleted the garbage topics `command-out-0` and `products.comands`.
 - [x] Created the `safe-edits` skill and `opencode.json` with Git protections.
 - [x] Translated this context file to English (per project rule).
 
 ### Pending
-- [ ] Re-run `mvn clean package` for products-api and confirm `MalformedInputException` is gone.
+- [ ] Re-run `mvn clean package` for products-api and confirm `MalformedInputException` is gone. //AI-Recommend to delete (superseded: builds/debug are run from IntelliJ only)
 - [ ] Confirm `products-api/target/classes/application.properties` contains `destination=products.commands`.
 - [ ] Restart opencode to load `opencode.json` and the `safe-edits` skill.
 - [ ] Run the end-to-end test from section 8 and verify `products.replies` and MySQL.
+- [ ] (Only if a Maven build is ever needed) Convert `application.properties` to UTF-8 or enable
+      IntelliJ "Transparent native-to-ASCII conversion" before running `mvn package`.
 - [ ] (Optional) Remove `group`/`startOffset` from the output binding in products-command.
 - [ ] (Optional) Fix the typo `products.comands` -> `products.commands` in
       `4.0_4.1-Patrón Request-Reply en Microservicio Products Command.md`
@@ -302,3 +327,11 @@ The project rules are defined in the skill `.opencode/skills/safe-edits/SKILL.md
 - `opencode.json` — new config: load `context.md` and deny Git index/history changes.
 - `context.md` — rewritten in English with rules, status, and this log.
 - Kafka state (not a file): deleted topics `command-out-0` and `products.comands`.
+
+### Files touched in the revert / context-update step (AI) and why
+- `products-api/pom.xml` — UTF-8 encoding properties commented out and marked `AI-Recommend to delete`. //AI-Recommend to delete
+- `products-command/pom.xml` — UTF-8 encoding properties commented out and marked `AI-Recommend to delete`. //AI-Recommend to delete
+- `products-api/pom.xml` / `products-command/pom.xml` — final state: restored to original content (UTF-8 properties removed; `git diff` empty).
+- `products-api/src/main/resources/application.properties` — converted back UTF-8 -> ISO-8859-1.
+- `products-command/src/main/resources/application.properties` — converted back UTF-8 -> ISO-8859-1.
+- `context.md` — documented the revert (section 5 / 11) and the multi-reply analysis (section 7).

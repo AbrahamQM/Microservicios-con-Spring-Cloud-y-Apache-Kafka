@@ -277,7 +277,11 @@ products.comands   earliest=0   latest=0    -> 0 messages (typo)
 
 ## 10. Work rules and skill
 
-The project rules are defined in the skill `.opencode/skills/safe-edits/SKILL.md`:
+> At the start of every session, the agent MUST load the `safe-edits` skill (skill tool) before touching any file.
+> First message to use: "Load the `safe-edits` skill before doing anything, and confirm you have read context.md."
+
+The project rules are defined in the skill `.opencode/skills/safe-edits/SKILL.md`: //AI-Recommend to delete
+The project rules are:
 - Only the user runs `git add` / `commit` / `push` (also enforced by `opencode.json` permissions).
 - Edit files only when explicitly requested.
 - Wrap each touched code block with `* AI-Generated` / `* AI-Generated-end`.

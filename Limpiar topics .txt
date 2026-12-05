@@ -1,0 +1,56 @@
+======================================================================
+BORRAR TOPICS EN KAFKA (docker)
+======================================================================
+
+IMPORTANTE: el error
+  OCI runtime exec failed: ... "/opt/kafka/bin/": is a directory: permission denied
+NO es un problema de permisos de Kafka ni de Docker.
+La causa es un ESPACIO entre la ruta y el script:
+  MAL:  /opt/kafka/bin/ kafka-topics.sh
+  BIEN: /opt/kafka/bin/kafka-topics.sh   (todo junto)
+
+Y ademas "--delete" lleva DOS guiones, no tres:
+  MAL:  ---delete
+  BIEN: --delete
+
+----------------------------------------------------------------------
+1) COMANDO GENERICO PARA BORRAR UN TOPIC
+----------------------------------------------------------------------
+docker exec -it broker-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic NOMBRE_DEL_TOPIC
+
+----------------------------------------------------------------------
+2) BORRAR LOS TOPICS CREADOS POR ERROR EN ESTE PROYECTO
+----------------------------------------------------------------------
+# Typo (falta una "m"): products.comands  -> topic vacio, creado por error
+docker exec -it broker-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic products.comands
+
+# Topic que creo StreamBridge cuando no encontro el "destination" configurado
+# (contiene mensajes de prueba "Lampara"; es seguro borrarlo)
+docker exec -it broker-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --delete --topic command-out-0
+
+# Otra forma, sin fallar si el topic no existe: anadir --if-exists
+docker exec -it broker-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --delete --if-exists --topic products.comands
+
+----------------------------------------------------------------------
+3) COMPROBAR QUE SE HAN BORRADO
+----------------------------------------------------------------------
+docker exec -it broker-kafka /opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:9092 --list
+
+Si un topic aparece como "marked for deletion", espera unos segundos
+y vuelve a listar: el borrado es asincrono (no es un error).
+
+----------------------------------------------------------------------
+4) ¿Y SI DE VERDAD NO DEJA BORRAR? (delete.topic.enable)
+----------------------------------------------------------------------
+En Apache Kafka moderno (KRaft, imagen apache/kafka:latest) el borrado de
+topics esta habilitado por defecto (delete.topic.enable=true implicito).
+Si usas una version/imagen antigua y el topic NO se borra, arranca el
+contenedor con esta variable de entorno:
+
+  docker run -d --name broker-kafka -p 9092:9092 -e KAFKA_DELETE_TOPIC_ENABLE=true apache/kafka:latest
+
+o, si editas server.properties, anade y reinicia:
+  delete.topic.enable=true
+
+Nota: en KRaft moderno esta propiedad ya no se configura en caliente.
+Si el comando devuelve un error distinto, copialo aqui y lo revisamos.

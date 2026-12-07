@@ -70,6 +70,7 @@ public class ProductCommandConsumer {
                     reply = new Reply<>("ERROR", "Command type not recognized: " + type, null);
                 }
             }
+
             String correlationId = message.getHeaders().get("correlationId", String.class);
             logger.info("Received correlationId: {}", correlationId);
             MessageBuilder<Reply<?>> outMessage = MessageBuilder.withPayload(reply);

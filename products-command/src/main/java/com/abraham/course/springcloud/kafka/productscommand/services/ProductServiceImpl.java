@@ -18,6 +18,8 @@ public class ProductServiceImpl implements ProductService{
     @Override
     @Transactional
     public ProductDto create(ProductDto dto) {
+        System.out.println("\n\n***************\n-Product created in DB: " + dto);
+        System.out.println("***************\n\n");
         return Mappers.toProductDto(productRepository.save(Mappers.toProductEntity(dto)));
     }
 }

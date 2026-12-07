@@ -1,6 +1,8 @@
 package com.abraham.course.springcloud.kafka.productsapi.services;
 
+import com.abraham.course.springcloud.kafka.productsapi.messaging.ReplyInbox;
 import com.abraham.course.springcloud.kafka.productsapi.models.Command;
+import com.abraham.course.springcloud.kafka.productsapi.models.Reply;
 import com.abraham.course.springcloud.kafka.productsapi.models.dto.ProductDto;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -9,22 +11,54 @@ import org.springframework.messaging.Message;
 import org.springframework.messaging.support.MessageBuilder;
 import org.springframework.stereotype.Service;
 
+import java.time.Duration;
 import java.util.UUID;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutionException;
+import java.util.concurrent.TimeUnit;
+import java.util.concurrent.TimeoutException;
 
 @Service
 public class ProductCommandServiceImpl implements ProductCommandService {
+    public static final String COMMAND_SENT_TO_KAFKA = "\n\n***************\n-Command sent to Kafka: {}";
+    public static final String LINE_SEPARATOR = "***************\n\n";
+    public static final String NO_COMMAND_SENT_TO_KAFKA = "No command sent to Kafka";
     private final StreamBridge bridge;
     private static final Logger logger = LoggerFactory.getLogger(ProductCommandServiceImpl.class);
-    public ProductCommandServiceImpl(StreamBridge bridge) {
+    private final ReplyInbox replyInbox;
+    public ProductCommandServiceImpl(StreamBridge bridge, ReplyInbox replyInbox) {
         this.bridge = bridge;
+        this.replyInbox = replyInbox;
     }
 
     @Override
     public void sendCreate(ProductDto productDto) {
-        String correlationId = UUID.randomUUID().toString();
-
         Command<ProductDto> command = new Command<>("create", null, productDto);
         //add correlationId to the message header to associate the command with the response in the consumer
+        Message<Command<ProductDto>> message = MessageBuilder
+                .withPayload(command)
+                .build();
+
+        boolean sent = bridge.send("command-out-0", message);
+        // see binding definition in application.properties
+
+
+        logger.info(COMMAND_SENT_TO_KAFKA, command);
+        logger.info(LINE_SEPARATOR);
+
+        if(!sent){
+            logger.error("Failed to send command to Kafka: {}", command);
+            throw new IllegalStateException(NO_COMMAND_SENT_TO_KAFKA);
+        }
+    }
+
+    @Override
+    public Reply<?> sendCreateAndAwaitReply(ProductDto productDto, Duration timeout) {
+        String correlationId = UUID.randomUUID().toString();
+        Command<ProductDto> command = new Command<>("create", null, productDto);
+        //add correlationId to the message header to associate the command with the response in the consumer
+        CompletableFuture<Reply<?>> futureReply = replyInbox.registerPendingReply(correlationId);
+
         Message<Command<ProductDto>> message = MessageBuilder
                 .withPayload(command)
                 .setHeader("correlationId", correlationId)
@@ -33,14 +67,19 @@ public class ProductCommandServiceImpl implements ProductCommandService {
         boolean sent = bridge.send("command-out-0", message);
         // see binding definition in application.properties
 
-
-        logger.info("\n\n***************\n-Command sent to Kafka: {}", command);
+        logger.info(COMMAND_SENT_TO_KAFKA, command);
         logger.info("-CorrelationId: {}", correlationId);
-        logger.info("***************\n\n");
+        logger.info(LINE_SEPARATOR);
 
         if(!sent){
             logger.error("Failed to send command to Kafka: {}, CorrelationId: {}", command, correlationId);
-            throw new IllegalStateException("No se envió el comando a kafka");
+            throw new IllegalStateException(NO_COMMAND_SENT_TO_KAFKA);
+        }
+
+        try {
+            return futureReply.get(timeout.toMillis(), TimeUnit.MILLISECONDS);
+        } catch (InterruptedException | ExecutionException | TimeoutException e) {
+            throw new RuntimeException("TIMEOUT occurred while waiting for products-commands reply from Kafka", e);
         }
     }
 }

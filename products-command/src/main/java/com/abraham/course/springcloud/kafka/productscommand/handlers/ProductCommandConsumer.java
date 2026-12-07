@@ -24,8 +24,8 @@ public class ProductCommandConsumer {
         this.productService = productService;
     }
 
-    //se define que este método va a recibir los mensajes del topic
-    // en el application.properties.
+    //It is defined that method to manage topics in the application.properties file,
+    // spring.cloud.function.definition=handleCommand
     @Bean public Function<Message<Command<ProductDto>>, Message<Reply<?>>> handleCommand() {
         return message -> {
             Command<ProductDto> command = message.getPayload();

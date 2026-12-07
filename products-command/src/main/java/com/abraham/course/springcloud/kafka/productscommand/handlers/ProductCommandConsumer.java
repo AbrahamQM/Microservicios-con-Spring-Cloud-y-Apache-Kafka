@@ -46,7 +46,7 @@ public class ProductCommandConsumer {
                             productSaved != null ? productSaved.name() : "Unknown",
                             productSaved != null ? productSaved.price() : "Unknown");
 
-                    reply = (reply == null) ? new Reply<>(SUCCESS, "Product created successfully", productSaved) : reply;
+                    reply = reply != null ? reply : new Reply<>(SUCCESS, "Product created successfully", productSaved);
                 }
 
                 case "UPDATE" -> {

@@ -8,6 +8,8 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.messaging.Message;
+import org.springframework.messaging.support.MessageBuilder;
 
 import java.util.function.Function;
 
@@ -24,15 +26,19 @@ public class ProductCommandConsumer {
 
     //se define que este método va a recibir los mensajes del topic
     // en el application.properties.
-    @Bean public Function<Command<ProductDto>, Reply<?>> handleCommand() {
-        return command -> {
+    @Bean public Function<Message<Command<ProductDto>>, Message<Reply<?>>> handleCommand() {
+        return message -> {
+            Command<ProductDto> command = message.getPayload();
+
             String type = command.type() == null ? "" : command.type().toUpperCase();
+            Reply<ProductDto> reply = null;
             logger.info("Command received successfully:\n-Type: {} \n-Body: {}\n", type, command.body());
+
             switch (type) {
                 case "CREATE" -> {
                     if(command.body() == null){
                         logger.warn("Create Product command received with null body");
-                        return new Reply<>("ERROR", "Create empty body", null);
+                        reply = new Reply<>("ERROR", "Create empty body", null);
                     }
                     ProductDto productSaved = productService.create(command.body());
 
@@ -40,31 +46,37 @@ public class ProductCommandConsumer {
                             productSaved != null ? productSaved.name() : "Unknown",
                             productSaved != null ? productSaved.price() : "Unknown");
 
-                    return new Reply<>(SUCCESS, "Product created successfully", productSaved);
+                    reply = (reply == null) ? new Reply<>(SUCCESS, "Product created successfully", productSaved) : reply;
                 }
 
                 case "UPDATE" -> {
                     logger.info("Update Product command received: {}", command.body());
-                    return new Reply<>(SUCCESS, "Update command received", null);
+                    reply = new Reply<>(SUCCESS, "Update command received", null);
                 }
                 case "DELETE" -> {
                     logger.info("Delete Product command received: {}", command.body());
-                    return new Reply<>(SUCCESS, "Delete command received", null);
+                    reply = new Reply<>(SUCCESS, "Delete command received", null);
                 }
                 case "READ_ALL" -> {
                     logger.info("Read all Products command received: {}", command.body());
-                    return new Reply<>(SUCCESS, "Read all command received", null);
+                    reply = new Reply<>(SUCCESS, "Read all command received", null);
                 }
                 case "READ_ONE" -> {
                     logger.info("Read Product by id command received: {}", command.body());
-                    return new Reply<>(SUCCESS, "Read one command received", null);
+                    reply = new Reply<>(SUCCESS, "Read one command received", null);
                 }
                 default -> {
                     logger.warn("Command type not recognized: {}", type);
-                    return new Reply<>("ERROR", "Command type not recognized: " + type, null);
+                    reply = new Reply<>("ERROR", "Command type not recognized: " + type, null);
                 }
             }
-
+            String correlationId = message.getHeaders().get("correlationId", String.class);
+            logger.info("Received correlationId: {}", correlationId);
+            MessageBuilder<Reply<?>> outMessage = MessageBuilder.withPayload(reply);
+            if (correlationId != null) {
+                outMessage.setHeader("correlationId", correlationId);
+            }
+            return outMessage.build();
         };
     }
 }

@@ -24,20 +24,38 @@ public class ProductController {
     }
 
     @PostMapping
-    public ResponseEntity<?> createProduct(@Valid @RequestBody ProductDto productDto) {
+    public ResponseEntity<Map<String, String>> createProduct(@Valid @RequestBody ProductDto productDto) {
+//        @Deprecated, replaced by sendCreateAndAwaitReply Request-Reply pattern see documentation from lesson 4
 //        commandService.sendCreate(productDto);
-//        unused method, replaced by sendCreateAndAwaitReply Request-Reply pattern see documentation from lesson 4
-        Reply reply = commandService.sendCreateAndAwaitReply(productDto, Duration.ofSeconds(50));
+        Reply<?> reply = commandService.sendCreateAndAwaitReply(productDto, Duration.ofSeconds(50));
         return getResponseEntity(reply, "create");
     }
 
     @GetMapping("/{id}")
-    public ResponseEntity<?> getProductById(@PathVariable Long id) {
+    public ResponseEntity<Map<String, String>> getProductById(@PathVariable Long id) {
         Reply<?> reply = commandService.sendReadAndAwaitReply(id, Duration.ofSeconds(50));
         return getResponseEntity(reply, "read");
     }
 
-    private static @NonNull ResponseEntity<Map<String, String>> getResponseEntity(Reply reply, String type) {
+    @GetMapping
+    public ResponseEntity<Map<String, String>> getAllProducts() {
+        Reply<?> reply = commandService.sendReadAllAndAwaitReply(Duration.ofSeconds(50));
+        return getResponseEntity(reply, "read all");
+    }
+
+    @PutMapping("/{id}")
+    public ResponseEntity<Map<String, String>> updateProduct(@PathVariable Long id, @Valid @RequestBody ProductDto productDto) {
+        Reply<?> reply = commandService.sendUpdateAndAwaitReply(productDto, id, Duration.ofSeconds(50));
+        return getResponseEntity(reply, "update");
+    }
+
+    @DeleteMapping("/{id}")
+    public ResponseEntity<Map<String, String>> deleteProduct(@PathVariable Long id) {
+        Reply<?> reply = commandService.sendDeleteAndAwaitReply(id, Duration.ofSeconds(50));
+        return getResponseEntity(reply, "delete");
+    }
+
+    private static @NonNull ResponseEntity<Map<String, String>> getResponseEntity(Reply<?> reply, String type) {
         if ("SUCCESS".equals(reply.status())) {
             return ResponseEntity.ok()
                     .body(Map.of(MESSAGE, PRODUCT_COMMAND_SENT_SUCCESSFULLY.formatted(type) + reply.body()));

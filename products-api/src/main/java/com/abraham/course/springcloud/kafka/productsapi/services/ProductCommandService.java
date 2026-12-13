@@ -12,4 +12,7 @@ public interface ProductCommandService {
 
     Reply<?> sendCreateAndAwaitReply(ProductDto productDto, Duration timeout);
     Reply<?> sendReadAndAwaitReply(Long productId, Duration timeout);
+    Reply<?> sendReadAllAndAwaitReply(Duration timeout);
+    Reply<?> sendUpdateAndAwaitReply(ProductDto productDto, Long id, Duration timeout);
+    Reply<?> sendDeleteAndAwaitReply(Long id, Duration timeout);
 }

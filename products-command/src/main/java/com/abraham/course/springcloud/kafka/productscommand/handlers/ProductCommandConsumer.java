@@ -32,7 +32,7 @@ public class ProductCommandConsumer {
             Command<ProductDto> command = message.getPayload();
 
             String type = command.type() == null ? "" : command.type().toUpperCase();
-            Reply<ProductDto> reply = null;
+            Reply<?> reply;
             logger.info("Command received successfully:\n-Type: {} \n-Body: {}\n", type, command.body());
 
             switch (type) {
@@ -76,18 +76,51 @@ public class ProductCommandConsumer {
                     reply = new Reply<>(SUCCESS, "Read command received", productFound);
                 }
 
-                case "UPDATE" -> {
-                    logger.info("Update Product command received: {}", command.body());
-                    reply = new Reply<>(SUCCESS, "Update command received", null);
-                }
-                case "DELETE" -> {
-                    logger.info("Delete Product command received: {}", command.body());
-                    reply = new Reply<>(SUCCESS, "Delete command received", null);
-                }
                 case "READ_ALL" -> {
                     logger.info("Read all Products command received: {}", command.body());
-                    reply = new Reply<>(SUCCESS, "Read all command received", null);
+                    reply = new Reply<>(SUCCESS, "Read all command received", productService.findAll());
                 }
+
+                case "UPDATE" -> {
+                    //null request body or id, cannot update product
+                    if(command.body() == null || command.id() == null){
+                        logger.warn("Update Product command received with null body: {} or id: {}", command.body(), command.id());
+                        reply = new Reply<>(ERROR, "Update empty with body or id", null);
+                        break;
+                    }
+
+                    logger.info("Update Product command received: {}", command.body());
+                    ProductDto updatedProduct = productService.update(command.id(), command.body());
+                    //error updating product, product not found
+                    if(updatedProduct == null){
+                        logger.warn("Error updating product with id: {}, product not found", command.id());
+                        reply = new Reply<>(ERROR, "Error updating product, Product not found", null);
+                        break;
+                    }
+
+                    logger.info("Updated Product with id: {}, name: {}", updatedProduct.id(), updatedProduct.name());
+                    reply = new Reply<>(SUCCESS, "Update command received", updatedProduct);
+                }
+
+                case "DELETE" -> {
+                    //null id received, cannot delete product
+                    if(command.id() == null){
+                        logger.warn("Delete Product command received with null id");
+                        reply = new Reply<>(ERROR, "Delete command received with null id", null);
+                        break;
+                    }
+
+                    logger.info("Delete Product command received");
+                    if(!productService.delete(command.id())){
+                        logger.warn("Error deleting product with id: {}, product not found", command.id());
+                        reply = new Reply<>(ERROR, "Error deleting product, Product not found", null);
+                        break;
+                    }
+
+                    logger.info("Deleted Product with id: {}", command.id());
+                    reply = new Reply<>(SUCCESS, "Delete command received", null);
+                }
+
                 default -> {
                     logger.warn("Command type not recognized: {}", type);
                     reply = new Reply<>(ERROR, "Command type not recognized: " + type, null);

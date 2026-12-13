@@ -63,12 +63,30 @@ public class ProductCommandServiceImpl implements ProductCommandService {
         return sendAndAwait(command, timeout);
     }
 
-    private Reply<?> sendAndAwait(Command<ProductDto> command, Duration timeout) {
+    @Override
+    public Reply<?> sendReadAllAndAwaitReply(Duration timeout) {
+        Command<Object> command = new Command<>("READ_ALL", null, null);
+        return sendAndAwait(command, timeout);
+    }
+
+    @Override
+    public Reply<?> sendUpdateAndAwaitReply(ProductDto productDto, Long id, Duration timeout) {
+        Command<ProductDto> command = new Command<>("UPDATE", id, productDto);
+        return sendAndAwait(command, timeout);
+    }
+
+    @Override
+    public Reply<?> sendDeleteAndAwaitReply(Long id, Duration timeout) {
+        Command<Object> command = new Command<>("DELETE", id, null);
+        return sendAndAwait(command, timeout);
+    }
+
+    private Reply<?> sendAndAwait(Command<?> command, Duration timeout) {
         String correlationId = UUID.randomUUID().toString();
         //add correlationId to the message header to associate the command with the response in the consumer
-        CompletableFuture<Reply<?>> futureReply = replyInbox.registerPendingReply(correlationId);
+        var futureReply = replyInbox.registerPendingReply(correlationId);
 
-        Message<Command<ProductDto>> message = MessageBuilder
+        var message = MessageBuilder
                 .withPayload(command)
                 .setHeader("correlationId", correlationId)
                 .build();

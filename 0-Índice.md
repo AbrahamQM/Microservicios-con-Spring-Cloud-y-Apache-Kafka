@@ -34,17 +34,27 @@
 
 \## 4. Respuesta del microservicio y comunicación Request/Reply
 
-\- \[4.1. Publicación de respuestas en Kafka](./4.1-Publicación de respuestas en Kafka.md)
+\- \[4.0\_4.1. Patrón Request-Reply en Microservicio Products Command](./4.0\_4.1-Patrón Request-Reply en Microservicio Products Command.md)
 
-\- \[4.2. Configuración del binding de salida](./4.2-Configuración del binding de salida.md)
+\- \[4.2. Prueba del topic products.replies endesde el terminal y postman](./4.2-Prueba del topic products.replies endesde el terminal y postman.md)
+
+\- \[4.3\_4.4. Añadimos (correlation ID)](./4.3\_4.4-Añadimos (correlation ID).md)
+
+\- \[4.5\_4.6. Implementación en api del almacén de Replies pendientes y handler](./4.5\_4.6-Implementación en api del almacén de Replies pendientes y handler.md)
+
+\- \[4.7. Preparación del service en api para soportar Request-Reply](./4.7-Preparación del service en api para soportar Request-Reply.md)
 
 
 
-\## 5. Correlación entre solicitud y respuesta
 
-\- \[5.1. Identificador de correlación en los mensajes](./5.1-Identificador de correlación.md)
 
-\- \[5.2. Uso de headers para relacionar mensajes](./5.2-Uso de headers.md)
+\## 5. CRUD completo con Request-Reply
+
+\- \[5.0\_5.1. Implementación del READ  por ID](./5.0\_5.1-Implementación del READ  por ID.md)
+
+\- \[5.2\_\_5.3\_\_5.4. Implementación del READ\_ALL UPDATE y DELETE](./5.1\_5.2\_5.3-Implementación del READ\_ALL UPDATE y DELETE.md)
+
+
 
 
 

@@ -5,6 +5,8 @@
 > (comment them out and mark `AI-Recommend to delete`); back up JSON to `<name>_old.json` before editing;
 > list every touched file and why; keep progress and pending work in this file; write code, the skill,
 > and this file in English.
+> SESSION REMINDER: Always reply in English to help the user practise and improve their English and to save tokens.
+> Briefly correct the user's spelling, grammar and word choice in each message.
 
 # Project context — Microservices with Spring Cloud and Apache Kafka
 

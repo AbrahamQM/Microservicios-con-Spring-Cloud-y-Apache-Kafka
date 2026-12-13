@@ -52,7 +52,7 @@
 
 \- \[5.0\_5.1. Implementación del READ  por ID](./5.0\_5.1-Implementación del READ  por ID.md)
 
-\- \[5.2\_\_5.3\_\_5.4. Implementación del READ\_ALL UPDATE y DELETE](./5.1\_5.2\_5.3-Implementación del READ\_ALL UPDATE y DELETE.md)
+\- \[5.2\_\_5.3\_\_5.4. Implementación del READ\_ALL UPDATE y DELETE](./5.2\_\_5.3\_\_5.4. Implementación del READ\_ALL UPDATE y DELETE.md)
 
 
 

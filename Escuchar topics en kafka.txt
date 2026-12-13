@@ -1,0 +1,6 @@
+ Monitorizamos el consumer de products.comands desde otra terminal con:
+docker  exec -it broker-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic products.comands --from-beginning
+
+
+Monitorizamos el consumer de products.replies desde otra terminal con:
+docker  exec -it broker-kafka /opt/kafka/bin/kafka-console-consumer.sh --bootstrap-server localhost:9092 --topic products.replies --from-beginning

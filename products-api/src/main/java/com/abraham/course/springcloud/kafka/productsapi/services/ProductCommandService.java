@@ -11,4 +11,5 @@ public interface ProductCommandService {
     void sendCreate(ProductDto productDto);
 
     Reply<?> sendCreateAndAwaitReply(ProductDto productDto, Duration timeout);
+    Reply<?> sendReadAndAwaitReply(Long productId, Duration timeout);
 }

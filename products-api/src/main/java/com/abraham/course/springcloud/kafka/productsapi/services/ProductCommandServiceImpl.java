@@ -20,7 +20,7 @@ import java.util.concurrent.TimeoutException;
 
 @Service
 public class ProductCommandServiceImpl implements ProductCommandService {
-    public static final String COMMAND_SENT_TO_KAFKA = "\n\n***************\n-Command sent to Kafka: {}";
+    public static final String COMMAND_SENT_TO_KAFKA = "***************\n-Command sent to Kafka: {}";
     public static final String LINE_SEPARATOR = "***************\n\n";
     public static final String NO_COMMAND_SENT_TO_KAFKA = "No command sent to Kafka";
     private final StreamBridge bridge;
@@ -33,7 +33,7 @@ public class ProductCommandServiceImpl implements ProductCommandService {
 
     @Override
     public void sendCreate(ProductDto productDto) {
-        Command<ProductDto> command = new Command<>("create", null, productDto);
+        Command<ProductDto> command = new Command<>("CREATE", null, productDto);
         //add correlationId to the message header to associate the command with the response in the consumer
         Message<Command<ProductDto>> message = MessageBuilder
                 .withPayload(command)
@@ -41,7 +41,6 @@ public class ProductCommandServiceImpl implements ProductCommandService {
 
         boolean sent = bridge.send("command-out-0", message);
         // see binding definition in application.properties
-
 
         logger.info(COMMAND_SENT_TO_KAFKA, command);
         logger.info(LINE_SEPARATOR);
@@ -54,8 +53,18 @@ public class ProductCommandServiceImpl implements ProductCommandService {
 
     @Override
     public Reply<?> sendCreateAndAwaitReply(ProductDto productDto, Duration timeout) {
+        Command<ProductDto> command = new Command<>("CREATE", null, productDto);
+        return sendAndAwait(command, timeout);
+    }
+
+    @Override
+    public Reply<?> sendReadAndAwaitReply(Long productId, Duration timeout) {
+        Command<ProductDto> command = new Command<>("READ", productId, null);
+        return sendAndAwait(command, timeout);
+    }
+
+    private Reply<?> sendAndAwait(Command<ProductDto> command, Duration timeout) {
         String correlationId = UUID.randomUUID().toString();
-        Command<ProductDto> command = new Command<>("create", null, productDto);
         //add correlationId to the message header to associate the command with the response in the consumer
         CompletableFuture<Reply<?>> futureReply = replyInbox.registerPendingReply(correlationId);
 

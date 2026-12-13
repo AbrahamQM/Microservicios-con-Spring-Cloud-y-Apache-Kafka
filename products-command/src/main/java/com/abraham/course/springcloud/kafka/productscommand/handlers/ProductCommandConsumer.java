@@ -18,6 +18,7 @@ public class ProductCommandConsumer {
 
     private static final Logger logger = LoggerFactory.getLogger(ProductCommandConsumer.class);
     public static final String SUCCESS = "SUCCESS";
+    public static final String ERROR = "ERROR";
     private final ProductService productService;
 
     public ProductCommandConsumer(ProductService productService) {
@@ -36,17 +37,43 @@ public class ProductCommandConsumer {
 
             switch (type) {
                 case "CREATE" -> {
+                    //body null
                     if(command.body() == null){
                         logger.warn("Create Product command received with null body");
-                        reply = new Reply<>("ERROR", "Create empty body", null);
+                        reply = new Reply<>(ERROR, "Create empty body", null);
+                        break;
                     }
+
+                    logger.info("Create Product command received with name: {}", command.body().name());
                     ProductDto productSaved = productService.create(command.body());
+                    //error saving product
+                    if(productSaved == null){
+                        logger.error("Error saving product: {}", command.body());
+                        reply = new Reply<>(ERROR, "Error saving product", null);
+                        break;
+                    }
+                    logger.info("Created product command: name={} price={}",productSaved.name(), productSaved.price());
+                    reply = new Reply<>(SUCCESS, "Product created successfully", productSaved);
+                }
 
-                    logger.info("Created product command: name={} price={}",
-                            productSaved != null ? productSaved.name() : "Unknown",
-                            productSaved != null ? productSaved.price() : "Unknown");
+                case "READ" -> {
+                    //id received null
+                    if(command.id() == null){
+                        logger.warn("Read Product by id command received with null id");
+                        reply = new Reply<>(ERROR, "Id is required to read a product", null);
+                        break;
+                    }
 
-                    reply = reply != null ? reply : new Reply<>(SUCCESS, "Product created successfully", productSaved);
+                    logger.info("Read Product by id {} command received.", command.id());
+                    ProductDto productFound = productService.findById(command.id());
+                    //received id but product not found
+                    if (productFound == null) {
+                        logger.warn("Product with id {} not found", command.id());
+                        reply = new Reply<>(ERROR, "Product not found", null);
+                        break;
+                    }
+                    //if product found, return success reply with product
+                    reply = new Reply<>(SUCCESS, "Read command received", productFound);
                 }
 
                 case "UPDATE" -> {
@@ -61,13 +88,9 @@ public class ProductCommandConsumer {
                     logger.info("Read all Products command received: {}", command.body());
                     reply = new Reply<>(SUCCESS, "Read all command received", null);
                 }
-                case "READ_ONE" -> {
-                    logger.info("Read Product by id command received: {}", command.body());
-                    reply = new Reply<>(SUCCESS, "Read one command received", null);
-                }
                 default -> {
                     logger.warn("Command type not recognized: {}", type);
-                    reply = new Reply<>("ERROR", "Command type not recognized: " + type, null);
+                    reply = new Reply<>(ERROR, "Command type not recognized: " + type, null);
                 }
             }
 
